@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro AI Assistant</title>
+<style>
+  :root { --bg:#f6f5f0; --card:#fff; --ink:#1f2a1f; --muted:#6b736b; --accent:#2f6b3a; --warn:#a4542a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:20px 24px; border-bottom:1px solid #e2e0d6; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; }
+  header a { color:var(--muted); font-size:13px; }
+  main { max-width:860px; margin:0 auto; padding:24px; }
+  #log { display:flex; flex-direction:column; gap:14px; min-height:50vh; }
+  .msg { padding:14px 16px; border-radius:12px; background:var(--card); border:1px solid #e6e4da; line-height:1.5; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:var(--accent); color:#fff; border:none; max-width:80%; }
+  .meta { margin-top:10px; font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { background:#eef0ea; border-radius:999px; padding:2px 10px; }
+  .chip.warn { background:#f6e6dc; color:var(--warn); }
+  details { margin-top:8px; font-size:13px; }
+  .fb button { border:1px solid #ddd; background:#fff; border-radius:8px; cursor:pointer; padding:2px 8px; }
+  form { display:flex; gap:10px; margin-top:20px; position:sticky; bottom:16px; }
+  input { flex:1; padding:14px; border-radius:12px; border:1px solid #d6d3c6; font-size:15px; }
+  button[type=submit] { padding:0 20px; border-radius:12px; border:none; background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
+  #metrics { font-size:12px; color:var(--muted); margin-top:16px; }
+</style>
+</head>
+<body>
+<header><h1>Agro AI Assistant</h1><a href="/docs">API dokümanı</a></header>
+<main>
+  <div id="log"></div>
+  <form id="f"><input id="q" placeholder="Örn: Fındıkta kabul edilen maksimum nem oranı nedir?" autocomplete="off"><button type="submit">Sor</button></form>
+  <div id="metrics"></div>
+</main>
+<script>
+const log = document.getElementById("log");
+const history = [];
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+async function loadMetrics() {
+  const m = await (await fetch("/metrics")).json();
+  document.getElementById("metrics").textContent =
+    `İstek: ${m.total_requests} · Engellenen: ${m.blocked_requests} · Ort. gecikme: ${m.avg_latency_ms} ms · Token: ${m.total_tokens} · Maliyet: $${m.total_cost_usd}`;
+}
+async function feedback(id, score, box) {
+  await fetch("/feedback", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({request_id:id, score}) });
+  box.textContent = "Teşekkürler";
+}
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("q");
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = "";
+  log.appendChild(el("div", "msg user", question));
+  const pending = el("div", "msg", "Düşünüyor…");
+  log.appendChild(pending);
+  const r = await (await fetch("/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question, history}) })).json();
+  pending.textContent = r.answer || r.detail;
+  history.push({role:"user", content:question}, {role:"assistant", content:r.answer || ""});
+  const meta = el("div", "meta");
+  (r.tools_used || []).forEach(t => meta.appendChild(el("span", "chip", "araç: " + t)));
+  (r.flags || []).forEach(f => meta.appendChild(el("span", "chip warn", f)));
+  meta.appendChild(el("span", "chip", `${r.latency_ms} ms · $${r.cost_usd}`));
+  const fb = el("span", "fb");
+  const up = el("button", "", "👍"), down = el("button", "", "👎");
+  up.onclick = () => feedback(r.request_id, 1, fb); down.onclick = () => feedback(r.request_id, -1, fb);
+  fb.append(up, down); meta.appendChild(fb);
+  pending.appendChild(meta);
+  if (r.sources && r.sources.length) {
+    const d = el("details"); d.appendChild(el("summary", "", `Kaynaklar (${r.sources.length})`));
+    r.sources.forEach(s => d.appendChild(el("div", "", `[${s.n}] ${s.source}: ${s.excerpt}…`)));
+    pending.appendChild(d);
+  }
+  loadMetrics();
+});
+loadMetrics();
+</script>
+</body>
+</html>
