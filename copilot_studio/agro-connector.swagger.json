@@ -1,0 +1,60 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Agro AI Assistant",
+    "description": "Tarım ürünleri kalite standartları, prosedürler ve hal fiyatları için kurumsal AI asistanı",
+    "version": "1.0.0"
+  },
+  "host": "<container-app-adresi>.azurecontainerapps.io",
+  "basePath": "/",
+  "schemes": ["https"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "paths": {
+    "/chat": {
+      "post": {
+        "operationId": "askAgroAssistant",
+        "summary": "Tarım ürünleri, prosedürler ve hal fiyatları hakkında soru sor",
+        "description": "Kalite standardı, depo kabul, tedarikçi onayı, depolama prosedürleri ve güncel hal fiyatları sorularını kaynaklı olarak yanıtlar.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["question"],
+              "properties": {
+                "question": {"type": "string", "description": "Kullanıcının sorusu"}
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cevap",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "request_id": {"type": "integer"},
+                "answer": {"type": "string", "description": "Kaynak referanslı cevap"},
+                "blocked": {"type": "boolean"},
+                "tools_used": {"type": "array", "items": {"type": "string"}},
+                "flags": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "getMetrics",
+        "summary": "Kullanım, maliyet ve kalite metriklerini getir",
+        "responses": {
+          "200": {"description": "Metrik özeti", "schema": {"type": "object"}}
+        }
+      }
+    }
+  }
+}
