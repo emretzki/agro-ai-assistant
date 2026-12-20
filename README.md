@@ -1,8 +1,10 @@
 # Agro AI Assistant
 
-An enterprise AI assistant for agricultural commodity teams. It answers quality-standard and procedure questions with cited sources (RAG) and fetches live market prices through function calling. It runs on **Azure OpenAI (Microsoft Foundry)**, **Azure AI Search** and **Azure AI Content Safety**, and can be exposed to **Microsoft 365 Copilot / Teams** through **Copilot Studio**.
+An enterprise AI assistant for agricultural commodity teams. It answers quality-standard and procedure questions with cited sources (RAG) and looks up sample market prices through function calling. It is designed for **Azure OpenAI (Microsoft Foundry)**, **Azure AI Search** and **Azure AI Content Safety**, and can be exposed to **Microsoft 365 Copilot / Teams** through **Copilot Studio**.
 
-> 🇹🇷 Türkçe teknik açıklama ve ilan nitelikleri eşleştirmesi: [docs/NITELIKLER.md](docs/NITELIKLER.md)
+## Status
+
+Prototype, built with AI-assisted coding. It has been tested only in offline mock mode, where a fake model stands in for the LLM. The Azure OpenAI, Azure AI Search, Content Safety and Copilot Studio integrations are written but have not been run against live services yet, so there are no measured quality results.
 
 ## Architecture
 
